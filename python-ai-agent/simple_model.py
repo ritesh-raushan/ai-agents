@@ -63,32 +63,37 @@ def stream_chat(history):
     label_printed = False
 
     # Streaming started
-    for chunk in stream:
-        if not chunk.choices:
-            continue
+    try:
+        for chunk in stream:
+            if not chunk.choices:
+                continue
 
-        delta = chunk.choices[0].delta
+            delta = chunk.choices[0].delta
 
-        #1. Content Streaming: Do we have the message content?
-        if delta.content:
-            if not label_printed:
-                print("Assistant: ", end="", flush=True)
-                label_printed = True
-            print(delta.content, end="", flush=True)
-            full_response += delta.content
+            #1. Content Streaming: Do we have the message content?
+            if delta.content:
+                if not label_printed:
+                    print("Assistant: ", end="", flush=True)
+                    label_printed = True
+                print(delta.content, end="", flush=True)
+                full_response += delta.content
 
-        #2. Tool Calls: Did the model request a tool call?
-        for tc in delta.tool_calls or []:
-            obj = calls.setdefault(
-                tc.index,
-                SimpleNamespace(id=None, function=SimpleNamespace(name="", arguments="")),
-            )
-            if tc.id:
-                obj.id = tc.id
-            if tc.function and tc.function.name:
-                obj.function.name += tc.function.name
-            if tc.function and tc.function.arguments:
-                obj.function.arguments += tc.function.arguments
+            #2. Tool Calls: Did the model request a tool call?
+            for tc in delta.tool_calls or []:
+                obj = calls.setdefault(
+                    tc.index,
+                    SimpleNamespace(id=None, function=SimpleNamespace(name="", arguments="")),
+                )
+                if tc.id:
+                    obj.id = tc.id
+                if tc.function and tc.function.name:
+                    obj.function.name += tc.function.name
+                if tc.function and tc.function.arguments:
+                    obj.function.arguments += tc.function.arguments
+
+    except KeyboardInterrupt:
+        print("Interrupted by you. Stopping the stream.")
+        calls = {}
 
     if label_printed:
         print()  # Move to the next line after streaming content
